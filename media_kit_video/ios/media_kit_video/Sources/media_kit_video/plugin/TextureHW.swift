@@ -209,7 +209,7 @@ public class TextureHW: NSObject, FlutterTexture, ResizableTextureProtocol {
     let addr = CFBundleGetFunctionPointerForName(indentifier, symbol)
 
     if addr == nil {
-      NSLog("Cannot get OpenGLES function pointer!")
+      NSLog("Cannot resolve OpenGL ES function: %@", symbol as String)
     }
     return addr
   }

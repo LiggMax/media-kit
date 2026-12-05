@@ -26,6 +26,7 @@ class _PlayerReports extends ChangeNotifier {
     renderers[id] = 'Not reported';
     player.stream.log.listen(
       (event) {
+        recordPlaybackDiagnostic(id, event);
         if (event.prefix != 'libmpv_render') return;
         final renderer = switch (event.text.trim()) {
           'Using the gpu-next renderer.' => 'gpu-next (libplacebo)',
