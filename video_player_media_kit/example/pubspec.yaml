@@ -9,6 +9,8 @@ dependencies:
   flutter:
     sdk: flutter
 
+  media_kit:
+    path: ../../media_kit
   video_player: ^2.6.0
 
   video_player_media_kit:

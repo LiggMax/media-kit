@@ -38,6 +38,7 @@ import 'package:video_player_media_kit/src/media_kit_video_player.dart';
 /// {@endtemplate}
 class VideoPlayerMediaKit {
   /// {@macro video_player_media_kit}
+  /// [playerFactory] can configure and observe each player before playback opens.
   static void ensureInitialized({
     bool android = false,
     bool iOS = false,
@@ -45,6 +46,7 @@ class VideoPlayerMediaKit {
     bool windows = false,
     bool linux = false,
     bool web = false,
+    Player Function()? playerFactory,
   }) {
     if ((UniversalPlatform.isAndroid && android) ||
         (UniversalPlatform.isIOS && iOS) ||
@@ -53,7 +55,7 @@ class VideoPlayerMediaKit {
         (UniversalPlatform.isLinux && linux) ||
         (UniversalPlatform.isWeb && web)) {
       MediaKit.ensureInitialized();
-      MediaKitVideoPlayer.registerWith();
+      MediaKitVideoPlayer.registerWith(playerFactory: playerFactory);
     }
   }
 }

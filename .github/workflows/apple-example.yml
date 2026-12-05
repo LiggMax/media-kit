@@ -1,0 +1,65 @@
+name: Package Apple example
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+    working-directory: video_player_media_kit/example
+
+jobs:
+  ios:
+    name: iOS IPA
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+
+      - name: Build unsigned IPA
+        run: |
+          flutter build ios --release --no-pub --no-codesign --build-name=1.0.0 --build-number="$GITHUB_RUN_NUMBER"
+          mkdir -p build/ipa/Payload
+          ditto build/ios/iphoneos/Runner.app build/ipa/Payload/Runner.app
+          cd build/ipa
+          ditto -c -k --keepParent Payload video-player-example-ios-unsigned.ipa
+          unzip -tq video-player-example-ios-unsigned.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: video-player-example-ios-unsigned
+          path: video_player_media_kit/example/build/ipa/*.ipa
+          if-no-files-found: error
+
+  macos:
+    name: macOS DMG
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter build macos --release --no-pub --build-name=1.0.0 --build-number="$GITHUB_RUN_NUMBER"
+
+      - name: Create disk image
+        run: |
+          mkdir -p build/dmg
+          ditto build/macos/Build/Products/Release/example.app build/dmg/example.app
+          ln -s /Applications build/dmg/Applications
+          hdiutil create -volname "Video Player Example" -srcfolder build/dmg -format UDZO build/video-player-example-macos.dmg
+          hdiutil verify build/video-player-example-macos.dmg
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: video-player-example-macos
+          path: video_player_media_kit/example/build/video-player-example-macos.dmg
+          if-no-files-found: error

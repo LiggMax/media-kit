@@ -5,13 +5,17 @@ import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 import 'package:video_player_media_kit/video_player_media_kit.dart';
 
+import 'libplacebo_info.dart';
+
 void main() {
   // --------------------------------------------------
   // Make sure to add the respective packages to pubspec.yaml. e.g.
   //
   // dependencies:
   VideoPlayerMediaKit.ensureInitialized(
+    iOS: true,
     macOS: true,
+    playerFactory: createExamplePlayer,
     windows: true,
     linux: true,
   );
@@ -35,6 +39,7 @@ class _App extends StatelessWidget {
         appBar: AppBar(
           title: const Text('Video player example'),
           actions: <Widget>[
+            const LibplaceboInfoButton(),
             IconButton(
               key: const ValueKey<String>('push_tab'),
               icon: const Icon(Icons.navigation),

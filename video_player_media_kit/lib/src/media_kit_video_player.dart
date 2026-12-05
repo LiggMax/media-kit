@@ -21,6 +21,10 @@ import 'package:video_player_platform_interface/video_player_platform_interface.
 /// * https://github.com/media-kit/media-kit
 ///
 class MediaKitVideoPlayer extends VideoPlayerPlatform {
+  MediaKitVideoPlayer({this.playerFactory});
+
+  final Player Function()? playerFactory;
+
   // The implementation uses [Player.hashCode] as texture ID.
   final _players = HashMap<int, Player>();
   final _completers = HashMap<int, Completer<void>>();
@@ -29,8 +33,8 @@ class MediaKitVideoPlayer extends VideoPlayerPlatform {
   final _streamSubscriptions = HashMap<int, List<StreamSubscription>>();
 
   /// Registers this class as the default instance of [VideoPlayerPlatform].
-  static void registerWith() {
-    VideoPlayerPlatform.instance = MediaKitVideoPlayer();
+  static void registerWith({Player Function()? playerFactory}) {
+    VideoPlayerPlatform.instance = MediaKitVideoPlayer(playerFactory: playerFactory);
   }
 
   /// Initializes the platform interface and disposes all existing players.
@@ -67,7 +71,7 @@ class MediaKitVideoPlayer extends VideoPlayerPlatform {
   /// Creates an instance of a video player and returns its textureId.
   @override
   Future<int?> create(DataSource dataSource) async {
-    final player = Player();
+    final player = playerFactory?.call() ?? Player();
     final completer = Completer();
     final videoController = VideoController(player);
     // NOTE: [StreamController] without broadcast buffers events.
