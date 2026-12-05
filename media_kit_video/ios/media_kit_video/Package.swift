@@ -12,7 +12,7 @@ let mpvPackagePath = URL(fileURLWithPath: #filePath)
 
 let package = Package(
     name: "media_kit_video",
-    platforms: [.iOS("13.0")],
+    platforms: [.iOS("16.0")],
     products: [.library(name: "media-kit-video", targets: ["media_kit_video"])],
     dependencies: [.package(name: "MediaKitMpv", path: mpvPackagePath)],
     targets: [.target(
