@@ -2,6 +2,11 @@ name: Package Apple example
 
 on:
   workflow_dispatch:
+    inputs:
+      artifact_id:
+        description: 'Optional libmpv-darwin-build Artifact ID for 0.7.0 (e.g. 15975995124)'
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -12,11 +17,73 @@ defaults:
     working-directory: video_player_media_kit/example
 
 jobs:
+  native-bundles:
+    name: Prepare optional libmpv bundles
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download and verify libmpv 0.7.0
+        if: inputs.artifact_id != ''
+        working-directory: ${{ runner.temp }}
+        env:
+          ARTIFACT_ID: ${{ inputs.artifact_id }}
+          GH_TOKEN: ${{ secrets.LIBMPV_ARTIFACT_TOKEN }}
+        run: |
+          [[ "$ARTIFACT_ID" =~ ^[0-9]+$ ]] || { echo 'Artifact ID must be numeric'; exit 1; }
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo 'Set LIBMPV_ARTIFACT_TOKEN with Actions read access to LiggMax/libmpv-darwin-build'
+            exit 1
+          fi
+          gh api "repos/LiggMax/libmpv-darwin-build/actions/artifacts/$ARTIFACT_ID/zip" > libmpv-artifact.zip
+          mkdir libmpv-bundles
+          for target in ios macos; do
+            archive="libmpv-xcframeworks_0.7.0_${target}-universal-video-default.tar.gz"
+            entry=$(unzip -Z1 libmpv-artifact.zip | awk -F/ -v name="$archive" '$NF == name { print }')
+            [[ -n "$entry" ]] || { echo "Missing $archive"; exit 1; }
+            unzip -p libmpv-artifact.zip "$entry" > "libmpv-bundles/$archive"
+          done
+          cd libmpv-bundles
+          sha256sum -c <<'CHECKSUMS'
+          d6d8ad2f4b55d117943535d8f8173f01b4084e4547133bfa0d4e0f8063b1f6ea  libmpv-xcframeworks_0.7.0_ios-universal-video-default.tar.gz
+          56fac1c8395607a0de6019b45409986c6c14daba4954ebabdb16179e8ae8d82f  libmpv-xcframeworks_0.7.0_macos-universal-video-default.tar.gz
+          CHECKSUMS
+      - uses: actions/upload-artifact@v4
+        if: inputs.artifact_id != ''
+        with:
+          name: libmpv-0.7.0-bundles
+          path: ${{ runner.temp }}/libmpv-bundles/
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 1
+
   ios:
     name: iOS IPA
     runs-on: macos-latest
+    needs: native-bundles
     steps:
       - uses: actions/checkout@v4
+      - &download_libmpv
+        uses: actions/download-artifact@v4
+        if: inputs.artifact_id != ''
+        with:
+          name: libmpv-0.7.0-bundles
+          path: ${{ runner.temp }}/libmpv-bundles
+      - &configure_libmpv
+        name: Use the verified libmpv bundle
+        if: inputs.artifact_id != ''
+        env:
+          APPLE_TARGET: ${{ github.job }}
+        run: |
+          mkdir -p .dart_tool/libmpv-artifact
+          tar -xzf "$RUNNER_TEMP/libmpv-bundles/libmpv-xcframeworks_0.7.0_${APPLE_TARGET}-universal-video-default.tar.gz" \
+            --strip-components 1 -C .dart_tool/libmpv-artifact
+          cat >> pubspec.yaml <<'HOOKS'
+
+          hooks:
+            user_defines:
+              media_kit:
+                source: local
+                library-directory: .dart_tool/libmpv-artifact
+          HOOKS
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -41,8 +108,11 @@ jobs:
   macos:
     name: macOS DMG
     runs-on: macos-latest
+    needs: native-bundles
     steps:
       - uses: actions/checkout@v4
+      - *download_libmpv
+      - *configure_libmpv
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
